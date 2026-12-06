@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "OperatorProfile": {
+      "title": "OperatorProfile",
+      "description": "Cloud-synced Fronteira Zero operator progression, urban economy, rank, and guild link.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "callsign": { "type": "string", "description": "Operator display callsign." },
+        "operatorId": { "type": "string", "enum": ["VULTURE", "SPECTRE", "KESTREL", "TITAN"] },
+        "equippedWeaponId": { "type": "string", "enum": ["M4A1", "MP5", "L96", "P226"] },
+        "xp": { "type": "integer" },
+        "level": { "type": "integer" },
+        "points": { "type": "integer" },
+        "totalKills": { "type": "integer" },
+        "missionsCompleted": { "type": "integer" },
+        "unlockedCampaignPhase": { "type": "integer" },
+        "cityCredits": { "type": "integer" },
+        "cityDeliveries": { "type": "integer" },
+        "cityJobsCompleted": { "type": "integer" },
+        "guildId": { "type": "string" },
+        "founderSealUnlocked": { "type": "boolean" },
+        "soundEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId", "callsign", "operatorId", "equippedWeaponId",
+        "xp", "level", "points", "totalKills", "missionsCompleted",
+        "unlockedCampaignPhase", "cityCredits", "cityDeliveries",
+        "cityJobsCompleted", "guildId", "founderSealUnlocked",
+        "soundEnabled", "createdAt", "updatedAt"
+      ]
+    },
+    "WeaponLoadout": {
+      "title": "WeaponLoadout",
+      "description": "Per-weapon attachment tiers and kill counter.",
+      "type": "object",
+      "properties": {
+        "weaponId": { "type": "string", "enum": ["M4A1", "MP5", "L96", "P226"] },
+        "opticLevel": { "type": "integer" },
+        "barrelLevel": { "type": "integer" },
+        "magazineLevel": { "type": "integer" },
+        "killsWithWeapon": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["weaponId", "opticLevel", "barrelLevel", "magazineLevel", "killsWithWeapon", "createdAt", "updatedAt"]
+    },
+    "SquadRecruit": {
+      "title": "SquadRecruit",
+      "description": "Base Militar soldier record with TAF and shooting test progress.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "codeId": { "type": "string" },
+        "roleName": { "type": "string", "enum": ["RECRUTA", "VIGIA", "PATRULHEIRO", "INTENDENTE", "SOCORRISTA", "OBSERVADOR"] },
+        "physicalPassed": { "type": "boolean" },
+        "shootingPassed": { "type": "boolean" },
+        "activityStatus": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "codeId", "roleName", "physicalPassed", "shootingPassed", "activityStatus", "createdAt", "updatedAt"]
+    },
+    "OperationRecord": {
+      "title": "OperationRecord",
+      "description": "Completed field operation summary.",
+      "type": "object",
+      "properties": {
+        "modeName": { "type": "string" },
+        "modeCode": { "type": "string" },
+        "difficultyName": { "type": "string" },
+        "phaseId": { "type": "integer" },
+        "weaponUsed": { "type": "string" },
+        "victory": { "type": "boolean" },
+        "kills": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "summaryText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["modeName", "modeCode", "difficultyName", "phaseId", "weaponUsed", "victory", "kills", "durationSeconds", "xpEarned", "summaryText", "createdAt"]
+    },
+    "Guild": {
+      "title": "Guild",
+      "description": "Fronteira Zero tactical unit guild with banner, emblem tier, and bounded member list.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "tag": { "type": "string" },
+        "bannerColor": { "type": "string", "enum": ["AMBER", "RADAR", "CRIMSON", "COBALT"] },
+        "emblemTier": { "type": "integer" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "totalScore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "tag", "bannerColor", "emblemTier", "ownerUid", "memberUids", "totalScore", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/OperatorProfile" },
+      "description": "Authenticated operator profile and urban economy state."
+    },
+    "/users/{userId}/loadouts/{weaponId}": {
+      "schema": { "$ref": "#/entities/WeaponLoadout" },
+      "description": "Operator weapon upgrades and kill stats."
+    },
+    "/users/{userId}/recruits/{recruitId}": {
+      "schema": { "$ref": "#/entities/SquadRecruit" },
+      "description": "Base Militar squad personnel records."
+    },
+    "/users/{userId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/OperationRecord" },
+      "description": "Chronological operation logs."
+    },
+    "/guilds/{guildId}": {
+      "schema": { "$ref": "#/entities/Guild" },
+      "description": "Shared tactical guilds with bounded member list."
+    }
+  }
+}

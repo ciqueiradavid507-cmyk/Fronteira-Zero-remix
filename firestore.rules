@@ -1,0 +1,202 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOperatorProfile(data, userId) {
+      return data.userId == userId &&
+             data.callsign is string && data.callsign.size() >= 2 && data.callsign.size() <= 30 &&
+             data.operatorId in ['VULTURE', 'SPECTRE', 'KESTREL', 'TITAN'] &&
+             data.equippedWeaponId in ['M4A1', 'MP5', 'L96', 'P226'] &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.level is int && data.level >= 1 && data.level <= 999 &&
+             data.points is int && data.points >= 0 && data.points <= 100000000 &&
+             data.totalKills is int && data.totalKills >= 0 && data.totalKills <= 10000000 &&
+             data.missionsCompleted is int && data.missionsCompleted >= 0 && data.missionsCompleted <= 1000000 &&
+             data.unlockedCampaignPhase is int && data.unlockedCampaignPhase >= 1 && data.unlockedCampaignPhase <= 4 &&
+             data.cityCredits is int && data.cityCredits >= 0 && data.cityCredits <= 100000000 &&
+             data.cityDeliveries is int && data.cityDeliveries >= 0 && data.cityDeliveries <= 1000000 &&
+             data.cityJobsCompleted is int && data.cityJobsCompleted >= 0 && data.cityJobsCompleted <= 1000000 &&
+             data.guildId is string && data.guildId.size() <= 64 &&
+             data.founderSealUnlocked is bool &&
+             data.soundEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWeaponLoadout(data, weaponId) {
+      return data.weaponId == weaponId &&
+             data.weaponId in ['M4A1', 'MP5', 'L96', 'P226'] &&
+             data.opticLevel is int && data.opticLevel >= 0 && data.opticLevel <= 2 &&
+             data.barrelLevel is int && data.barrelLevel >= 0 && data.barrelLevel <= 2 &&
+             data.magazineLevel is int && data.magazineLevel >= 0 && data.magazineLevel <= 2 &&
+             data.killsWithWeapon is int && data.killsWithWeapon >= 0 && data.killsWithWeapon <= 10000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSquadRecruit(data) {
+      return data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 60 &&
+             data.codeId is string && data.codeId.size() >= 2 && data.codeId.size() <= 32 &&
+             data.roleName in ['RECRUTA', 'VIGIA', 'PATRULHEIRO', 'INTENDENTE', 'SOCORRISTA', 'OBSERVADOR'] &&
+             data.physicalPassed is bool &&
+             data.shootingPassed is bool &&
+             data.activityStatus is string && data.activityStatus.size() >= 1 && data.activityStatus.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOperationRecord(data) {
+      return data.modeName is string && data.modeName.size() >= 1 && data.modeName.size() <= 40 &&
+             data.modeCode is string && data.modeCode.size() >= 1 && data.modeCode.size() <= 8 &&
+             data.difficultyName is string && data.difficultyName.size() >= 1 && data.difficultyName.size() <= 20 &&
+             data.phaseId is int && data.phaseId >= 0 && data.phaseId <= 4 &&
+             data.weaponUsed is string && data.weaponUsed.size() >= 1 && data.weaponUsed.size() <= 20 &&
+             data.victory is bool &&
+             data.kills is int && data.kills >= 0 && data.kills <= 100000 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 100000 &&
+             data.summaryText is string && data.summaryText.size() >= 1 && data.summaryText.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidGuild(data) {
+      return data.name is string && data.name.size() >= 3 && data.name.size() <= 40 &&
+             data.tag is string && data.tag.size() >= 2 && data.tag.size() <= 5 &&
+             data.bannerColor in ['AMBER', 'RADAR', 'CRIMSON', 'COBALT'] &&
+             data.emblemTier is int && data.emblemTier >= 1 && data.emblemTier <= 5 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 20 &&
+             data.memberUids[0] is string &&
+             data.totalScore is int && data.totalScore >= 0 && data.totalScore <= 100000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // User profile & scoped subcollections
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'callsign', 'operatorId', 'equippedWeaponId',
+                         'xp', 'level', 'points', 'totalKills', 'missionsCompleted',
+                         'unlockedCampaignPhase', 'cityCredits', 'cityDeliveries',
+                         'cityJobsCompleted', 'guildId', 'founderSealUnlocked',
+                         'soundEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'callsign', 'operatorId', 'equippedWeaponId',
+                         'xp', 'level', 'points', 'totalKills', 'missionsCompleted',
+                         'unlockedCampaignPhase', 'cityCredits', 'cityDeliveries',
+                         'cityJobsCompleted', 'guildId', 'founderSealUnlocked',
+                         'soundEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidOperatorProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidOperatorProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'callsign', 'operatorId', 'equippedWeaponId',
+                         'xp', 'level', 'points', 'totalKills', 'missionsCompleted',
+                         'unlockedCampaignPhase', 'cityCredits', 'cityDeliveries',
+                         'cityJobsCompleted', 'guildId', 'founderSealUnlocked',
+                         'soundEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /loadouts/{weaponId} {
+        allow get: if isOwner(userId) && isValidId(weaponId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(weaponId) &&
+                         incoming().keys().hasAll(['weaponId', 'opticLevel', 'barrelLevel', 'magazineLevel', 'killsWithWeapon', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['weaponId', 'opticLevel', 'barrelLevel', 'magazineLevel', 'killsWithWeapon', 'createdAt', 'updatedAt']) &&
+                         isValidWeaponLoadout(incoming(), weaponId);
+        allow update: if isOwner(userId) && isValidId(weaponId) &&
+                         incoming().weaponId == existing().weaponId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidWeaponLoadout(incoming(), weaponId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['opticLevel', 'barrelLevel', 'magazineLevel', 'killsWithWeapon', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(weaponId);
+      }
+
+      match /recruits/{recruitId} {
+        allow get: if isOwner(userId) && isValidId(recruitId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(recruitId) &&
+                         incoming().keys().hasAll(['fullName', 'codeId', 'roleName', 'physicalPassed', 'shootingPassed', 'activityStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['fullName', 'codeId', 'roleName', 'physicalPassed', 'shootingPassed', 'activityStatus', 'createdAt', 'updatedAt']) &&
+                         isValidSquadRecruit(incoming());
+        allow update: if isOwner(userId) && isValidId(recruitId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidSquadRecruit(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['roleName', 'physicalPassed', 'shootingPassed', 'activityStatus', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(recruitId);
+      }
+
+      match /records/{recordId} {
+        allow get: if isOwner(userId) && isValidId(recordId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(recordId) &&
+                         incoming().keys().hasAll(['modeName', 'modeCode', 'difficultyName', 'phaseId', 'weaponUsed', 'victory', 'kills', 'durationSeconds', 'xpEarned', 'summaryText', 'createdAt']) &&
+                         incoming().keys().hasOnly(['modeName', 'modeCode', 'difficultyName', 'phaseId', 'weaponUsed', 'victory', 'kills', 'durationSeconds', 'xpEarned', 'summaryText', 'createdAt']) &&
+                         isValidOperationRecord(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(recordId);
+      }
+    }
+
+    // Shared Guilds collection
+    match /guilds/{guildId} {
+      allow get: if isSignedIn() && isValidId(guildId);
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+      allow create: if isSignedIn() && isValidId(guildId) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll(['name', 'tag', 'bannerColor', 'emblemTier', 'ownerUid', 'memberUids', 'totalScore', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'tag', 'bannerColor', 'emblemTier', 'ownerUid', 'memberUids', 'totalScore', 'createdAt', 'updatedAt']) &&
+                       isValidGuild(incoming());
+
+      allow update: if isSignedIn() && isValidId(guildId) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidGuild(incoming()) && (
+                         (existing().ownerUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tag', 'bannerColor', 'emblemTier', 'totalScore', 'memberUids', 'updatedAt'])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'totalScore', 'updatedAt']) &&
+                          (request.auth.uid in incoming().memberUids || request.auth.uid in existing().memberUids))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(guildId) && existing().ownerUid == request.auth.uid;
+    }
+  }
+}

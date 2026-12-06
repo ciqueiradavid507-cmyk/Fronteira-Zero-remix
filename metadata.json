@@ -1,0 +1,6 @@
+{
+  "name": "Fronteira Zero",
+  "description": "Operação tática de sobrevivência na Ilha de Cinzas: Battle Royale, Extração, Campanha em 4 fases, Base Militar e Arsenal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

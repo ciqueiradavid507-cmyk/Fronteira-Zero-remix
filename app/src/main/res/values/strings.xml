@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Fronteira Zero</string>
+    <string name="brand_subtitle">TACTICAL SURVIVAL · ILHA DE CINZAS</string>
+    <string name="nav_operations">Operações</string>
+    <string name="nav_arsenal">Arsenal</string>
+    <string name="nav_base">Base</string>
+    <string name="nav_guilds">Guildas</string>
+    <string name="nav_history">Histórico</string>
+    <string name="nav_game">Jogo</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="cta_launch_operation">INICIAR OPERAÇÃO</string>
+    <string name="cta_launch_subtitle">PREPARE-SE PARA SOBREVIVER</string>
+    <string name="status_local_sim">SISTEMAS OPERACIONAIS · V. 2.8.0</string>
+    <string name="original_game_url">https://fronteira-zero-operacao.ciqueiradavid507.chatgpt.site</string>
+</resources>
