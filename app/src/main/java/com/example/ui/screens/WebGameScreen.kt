@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -82,7 +83,7 @@ private const val TOUCH_VIEWPORT_FIX_JS = """
 (function() {
   try {
     var meta = document.querySelector('meta[name="viewport"]');
-    var content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
+    var content = 'width=device-width, initial-scale=1.0, viewport-fit=cover';
     if (meta) {
       meta.setAttribute('content', content);
     } else if (document.head) {
@@ -117,6 +118,7 @@ fun WebGameScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val isCompactWidth = LocalConfiguration.current.screenWidthDp < 380
     val lifecycleOwner = LocalLifecycleOwner.current
     val gameUrl = remember(context) { context.getString(R.string.original_game_url) }
 
@@ -195,8 +197,8 @@ fun WebGameScreen(
                             mediaPlaybackRequiresUserGesture = false
                             useWideViewPort = true
                             loadWithOverviewMode = true
-                            setSupportZoom(false)
-                            builtInZoomControls = false
+                            setSupportZoom(true)
+                            builtInZoomControls = true
                             displayZoomControls = false
                             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                             cacheMode = WebSettings.LOAD_DEFAULT
@@ -348,11 +350,13 @@ fun WebGameScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(start = 10.dp, end = 4.dp)
                 ) {
-                    Text(
-                        text = "V. 2.8.0",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AmberGoldBright
-                    )
+                    if (!isCompactWidth) {
+                        Text(
+                            text = "V. 2.8.0",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AmberGoldBright
+                        )
+                    }
                     IconButton(
                         onClick = {
                             errorMessage = null
@@ -375,6 +379,7 @@ fun WebGameScreen(
                         shape = RoundedCornerShape(20.dp),
                         modifier = Modifier
                             .height(40.dp)
+                            .then(if (isCompactWidth) Modifier.width(40.dp) else Modifier)
                             .clip(RoundedCornerShape(20.dp))
                             .border(
                                 1.dp,
@@ -386,7 +391,7 @@ fun WebGameScreen(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 10.dp)
+                            modifier = Modifier.padding(horizontal = if (isCompactWidth) 0.dp else 10.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.AccountCircle,
@@ -394,12 +399,14 @@ fun WebGameScreen(
                                 tint = if (isSignedIn) RadarGreen else AmberGoldBright,
                                 modifier = Modifier.size(18.dp)
                             )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = "PERFIL",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = BoneWhite
-                            )
+                            if (!isCompactWidth) {
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "PERFIL",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = BoneWhite
+                                )
+                            }
                         }
                     }
                 }

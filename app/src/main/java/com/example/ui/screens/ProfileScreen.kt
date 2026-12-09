@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -40,6 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -62,6 +65,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,7 +78,10 @@ import com.example.R
 import com.example.data.FronteiraCloudRepository
 import com.example.model.FronteiraCatalog
 import com.example.ui.FronteiraViewModel
+import com.example.ui.auth.EmailAuthFormErrors
 import com.example.ui.auth.onGoogleSignInClicked
+import com.example.ui.auth.submitEmailPasswordAuth
+import com.example.ui.auth.validateEmailAuthForm
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.AmberGoldBright
 import com.example.ui.theme.BoneWhite
@@ -175,6 +184,13 @@ private fun UnauthenticatedProfileView(
 
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var displayName by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var passwordConfirmation by remember { mutableStateOf("") }
+    var creatingAccount by rememberSaveable { mutableStateOf(true) }
+    var didSubmitForm by remember { mutableStateOf(false) }
+    var validationErrors by remember { mutableStateOf(EmailAuthFormErrors()) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         ProfileHeaderBar(
@@ -190,8 +206,9 @@ private fun UnauthenticatedProfileView(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 680.dp),
-                contentPadding = PaddingValues(16.dp),
+                    .imePadding()
+                    .widthIn(max = 560.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
@@ -223,15 +240,193 @@ private fun UnauthenticatedProfileView(
                             }
 
                             Text(
-                                text = "CONECTE SUA CONTA GOOGLE (OPCIONAL)",
+                                text = "CRIE SUA CONTA OU ENTRE",
                                 style = MaterialTheme.typography.headlineMedium,
                                 color = BoneWhite
                             )
                             Text(
-                                text = "Você pode jogar o Fronteira Zero V. 2.8.0 em tela cheia sem login. Se quiser, entre com o Google aqui para sincronizar seu perfil, selos de fundador e guilda na nuvem.",
+                                text = "O login é opcional: jogue sem conta ou crie uma conta por e-mail/Google para sincronizar perfil, selos e guilda na nuvem.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = SageMuted
                             )
+
+                            if (creatingAccount) {
+                                OutlinedTextField(
+                                    value = displayName,
+                                    onValueChange = { value ->
+                                        displayName = value.take(20)
+                                        if (didSubmitForm) {
+                                            validationErrors = validateEmailAuthForm(
+                                                displayName, email, password, passwordConfirmation, creatingAccount
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth().testTag("email_auth_name_field"),
+                                    enabled = !isLoading,
+                                    singleLine = true,
+                                    label = { Text("Nome do operador") },
+                                    isError = validationErrors.displayName != null,
+                                    supportingText = { validationErrors.displayName?.let { Text(it) } },
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Text,
+                                        imeAction = ImeAction.Next
+                                    )
+                                )
+                            }
+
+                            OutlinedTextField(
+                                value = email,
+                                onValueChange = { value ->
+                                    email = value.take(254)
+                                    if (didSubmitForm) {
+                                        validationErrors = validateEmailAuthForm(
+                                            displayName, email, password, passwordConfirmation, creatingAccount
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().testTag("email_auth_email_field"),
+                                enabled = !isLoading,
+                                singleLine = true,
+                                label = { Text("E-mail") },
+                                isError = validationErrors.email != null,
+                                supportingText = { validationErrors.email?.let { Text(it) } },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Email,
+                                    imeAction = ImeAction.Next
+                                )
+                            )
+
+                            OutlinedTextField(
+                                value = password,
+                                onValueChange = { value ->
+                                    password = value.take(128)
+                                    if (didSubmitForm) {
+                                        validationErrors = validateEmailAuthForm(
+                                            displayName, email, password, passwordConfirmation, creatingAccount
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().testTag("email_auth_password_field"),
+                                enabled = !isLoading,
+                                singleLine = true,
+                                label = { Text("Senha") },
+                                visualTransformation = PasswordVisualTransformation(),
+                                isError = validationErrors.password != null,
+                                supportingText = { validationErrors.password?.let { Text(it) } },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                    imeAction = if (creatingAccount) ImeAction.Next else ImeAction.Done
+                                )
+                            )
+
+                            if (creatingAccount) {
+                                OutlinedTextField(
+                                    value = passwordConfirmation,
+                                    onValueChange = { value ->
+                                        passwordConfirmation = value.take(128)
+                                        if (didSubmitForm) {
+                                            validationErrors = validateEmailAuthForm(
+                                                displayName, email, password, passwordConfirmation, creatingAccount
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth().testTag("email_auth_password_confirmation_field"),
+                                    enabled = !isLoading,
+                                    singleLine = true,
+                                    label = { Text("Confirmar senha") },
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    isError = validationErrors.passwordConfirmation != null,
+                                    supportingText = { validationErrors.passwordConfirmation?.let { Text(it) } },
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Password,
+                                        imeAction = ImeAction.Done
+                                    )
+                                )
+                            }
+
+                            Button(
+                                onClick = {
+                                    didSubmitForm = true
+                                    val errors = validateEmailAuthForm(
+                                        displayName = displayName,
+                                        email = email,
+                                        password = password,
+                                        passwordConfirmation = passwordConfirmation,
+                                        creatingAccount = creatingAccount
+                                    )
+                                    validationErrors = errors
+                                    if (errors.isValid) {
+                                        errorMessage = null
+                                        isLoading = true
+                                        submitEmailPasswordAuth(
+                                            displayName = displayName,
+                                            email = email,
+                                            password = password,
+                                            creatingAccount = creatingAccount,
+                                            onAuthSuccess = {
+                                                isLoading = false
+                                                password = ""
+                                                passwordConfirmation = ""
+                                            },
+                                            onAuthError = { message ->
+                                                isLoading = false
+                                                errorMessage = message
+                                            },
+                                            scope = scope
+                                        )
+                                    }
+                                },
+                                enabled = !isLoading,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AmberGold,
+                                    contentColor = ObsidianBg
+                                ),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp)
+                                    .testTag("email_auth_submit_button")
+                            ) {
+                                if (isLoading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(22.dp),
+                                        color = ObsidianBg,
+                                        strokeWidth = 2.5.dp
+                                    )
+                                } else {
+                                    Text(
+                                        if (creatingAccount) "CRIAR CONTA" else "ENTRAR COM E-MAIL",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    if (creatingAccount) "Já tem uma conta?" else "Novo por aqui?",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SageMuted
+                                )
+                                TextButton(
+                                    onClick = {
+                                        creatingAccount = !creatingAccount
+                                        didSubmitForm = false
+                                        validationErrors = EmailAuthFormErrors()
+                                        errorMessage = null
+                                    },
+                                    enabled = !isLoading,
+                                    modifier = Modifier.testTag("email_auth_mode_toggle")
+                                ) {
+                                    Text(
+                                        if (creatingAccount) "Entrar" else "Criar conta",
+                                        color = AmberGoldBright
+                                    )
+                                }
+                            }
 
                             if (errorMessage != null) {
                                 Surface(
@@ -286,7 +481,7 @@ private fun UnauthenticatedProfileView(
                                 } else {
                                     Icon(Icons.Default.Login, contentDescription = null)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("ENTRAR COM GOOGLE", style = MaterialTheme.typography.titleMedium)
+                                    Text("CONTINUAR COM GOOGLE", style = MaterialTheme.typography.titleMedium)
                                 }
                             }
 
